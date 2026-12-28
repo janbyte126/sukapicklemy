@@ -84,17 +84,6 @@ function propagateByes(rounds) {
       }
     });
   }
-  // re-run once more in case a second round became a bye-vs-bye advance
-  for (let r = 0; r < next.length - 1; r++) {
-    next[r].forEach((m, i) => {
-      if (!m.winner && (m.p1 == null || m.p2 == null) && (m.p1 || m.p2)) {
-        m.winner = m.p1 || m.p2;
-        const target = next[r + 1][Math.floor(i / 2)];
-        if (i % 2 === 0) target.p1 = m.winner;
-        else target.p2 = m.winner;
-      }
-    });
-  }
   return next;
 }
 
