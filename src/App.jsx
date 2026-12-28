@@ -11,7 +11,7 @@ import {
   buildOneMixerRound,
   nextPowerOf2,
   partnerHistoryFrom,
-  propagateByes,
+  scoreBracketMatch,
   shuffleArray,
 } from "./tournament.js";
 
@@ -129,36 +129,8 @@ export default function App() {
     });
   };
 
-  const setScore = (roundIdx, matchId, which, value) => {
-    setRounds((prev) => {
-      const next = prev.map((round) => round.map((m) => ({ ...m })));
-      const round = next[roundIdx];
-      const match = round.find((m) => m.id === matchId);
-      if (!match) return prev;
-      if (which === 1) match.score1 = value;
-      else match.score2 = value;
-
-      const s1 = parseInt(match.score1, 10);
-      const s2 = parseInt(match.score2, 10);
-      let winner = null;
-      if (match.p1 && match.p2 && !isNaN(s1) && !isNaN(s2) && s1 !== s2) {
-        winner = s1 > s2 ? match.p1 : match.p2;
-      }
-      match.winner = winner;
-
-      // clear downstream if winner changed
-      for (let r = roundIdx + 1; r < next.length; r++) {
-        next[r].forEach((m) => {
-          m.p1 = null;
-          m.p2 = null;
-          m.score1 = "";
-          m.score2 = "";
-          m.winner = null;
-        });
-      }
-      return propagateByes(next);
-    });
-  };
+  const setScore = (roundIdx, matchId, which, value) =>
+    setRounds((prev) => scoreBracketMatch(prev, roundIdx, matchId, which, value));
 
   const champion = rounds ? rounds[rounds.length - 1][0]?.winner : null;
 

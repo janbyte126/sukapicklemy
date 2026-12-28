@@ -46,7 +46,7 @@ export function buildBracket(players) {
     rounds.push(round);
     r++;
   }
-  return propagateByes(rounds);
+  return advanceWinners(rounds);
 }
 
 // Recursive standard tournament seed order, e.g. size 8 -> [1,8,5,4,3,6,7,2] (0-indexed)
@@ -61,18 +61,47 @@ function seedOrder(size) {
   return out;
 }
 
-export function propagateByes(rounds) {
+function winnerOf(m) {
+  const s1 = parseInt(m.score1, 10);
+  const s2 = parseInt(m.score2, 10);
+  if (!m.p1 || !m.p2 || isNaN(s1) || isNaN(s2) || s1 === s2) return null;
+  return s1 > s2 ? m.p1 : m.p2;
+}
+
+// Fills every later round from the winners feeding into it. When a match's
+// pairing changes its scores no longer apply, but they are remembered in
+// `saved` and come back if the same pairing returns. That matters because a
+// score passes through other values while it is being retyped.
+function advanceWinners(rounds) {
   const next = rounds.map((round) => round.map((m) => ({ ...m })));
-  for (let r = 0; r < next.length - 1; r++) {
+  for (let r = 1; r < next.length; r++) {
     next[r].forEach((m, i) => {
-      if (m.winner) {
-        const target = next[r + 1][Math.floor(i / 2)];
-        if (i % 2 === 0) target.p1 = m.winner;
-        else target.p2 = m.winner;
+      const p1 = next[r - 1][i * 2].winner;
+      const p2 = next[r - 1][i * 2 + 1].winner;
+      if (p1 !== m.p1 || p2 !== m.p2) {
+        if (m.score1 !== "" || m.score2 !== "") {
+          m.saved = { p1: m.p1, p2: m.p2, score1: m.score1, score2: m.score2 };
+        }
+        const restore = m.saved && m.saved.p1 === p1 && m.saved.p2 === p2;
+        m.score1 = restore ? m.saved.score1 : "";
+        m.score2 = restore ? m.saved.score2 : "";
+        m.p1 = p1;
+        m.p2 = p2;
       }
+      m.winner = winnerOf(m);
     });
   }
   return next;
+}
+
+export function scoreBracketMatch(rounds, roundIdx, matchId, which, value) {
+  const next = rounds.map((round) => round.map((m) => ({ ...m })));
+  const match = next[roundIdx].find((m) => m.id === matchId);
+  if (!match) return rounds;
+  if (which === 1) match.score1 = value;
+  else match.score2 = value;
+  match.winner = winnerOf(match);
+  return advanceWinners(next);
 }
 
 export function roundLabel(roundIdx, totalRounds) {

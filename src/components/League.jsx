@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Plus } from "lucide-react";
+import { Flag, Plus } from "lucide-react";
 import MatchCard from "./MatchCard.jsx";
 import Segmented from "./Segmented.jsx";
+import WinnerDialog from "./WinnerDialog.jsx";
 import useFlip, { flipKeys } from "../useFlip.js";
 import { computeStandings } from "../tournament.js";
 
@@ -15,6 +16,13 @@ export default function League({ rounds, players, setScore, entrantLabel, isMixe
   const standings = useMemo(
     () => computeStandings(players, rounds, isMixer),
     [players, rounds, isMixer]
+  );
+  const [ended, setEnded] = useState(false);
+  const matches = rounds.flat();
+  const played = matches.filter((m) => m.winner).length;
+  const top = standings[0];
+  const winners = standings.filter(
+    (row) => row.wins === top.wins && row.pf - row.pa === top.pf - top.pa && row.pf === top.pf
   );
   const bodyRef = useFlip();
   const keys = flipKeys(standings.map((row) => row.name));
@@ -87,8 +95,28 @@ export default function League({ rounds, players, setScore, entrantLabel, isMixe
               </tbody>
             </table>
           </div>
+          <button
+            type="button"
+            onClick={() => setEnded(true)}
+            disabled={played === 0}
+            className="btn btn-primary w-full mt-4"
+          >
+            <Flag size={18} aria-hidden="true" /> End Game
+          </button>
+          {played === 0 && (
+            <p className="text-sm text-muted text-center mt-2">Enter a score first to get a winner.</p>
+          )}
         </section>
       </div>
+
+      {ended && (
+        <WinnerDialog
+          winners={winners}
+          played={played}
+          total={matches.length}
+          onClose={() => setEnded(false)}
+        />
+      )}
     </div>
   );
 }
